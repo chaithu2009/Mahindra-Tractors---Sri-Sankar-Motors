@@ -1,0 +1,80 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-obsidian: #050506;
+  --color-charcoal: #101013;
+  --color-red: #E31837;
+  --color-silver: #A5AAB3;
+  --color-white: #FFFFFF;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-obsidian);
+    color: var(--color-white);
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Oriya', 'Noto Sans Devanagari', system-ui, sans-serif;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar,
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  body {
+    background-color: var(--color-obsidian);
+    color: var(--color-white);
+    overflow-x: clip;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.metallic-text {
+  background: linear-gradient(135deg, #ffffff 0%, #e5e7eb 55%, #9ca3af 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.glass-panel {
+  background: rgba(16, 16, 19, 0.84);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.mahindra-btn-outline {
+  border: 1px solid rgba(227, 24, 55, 0.85);
+  background: rgba(10, 10, 12, 0.65);
+  transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.mahindra-btn-outline:hover {
+  background: #E31837;
+  border-color: #E31837;
+  box-shadow: 0 0 28px -6px rgba(227, 24, 55, 0.65);
+}
+
+.mahindra-horizon-glow {
+  background: radial-gradient(ellipse at 65% 82%, rgba(227, 24, 55, 0.34) 0%, rgba(110, 10, 24, 0.16) 42%, transparent 72%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
