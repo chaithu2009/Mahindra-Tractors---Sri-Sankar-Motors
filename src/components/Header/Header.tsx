@@ -81,12 +81,12 @@ export function Header({ soundEnabled, onToggleSound }: HeaderProps) {
             className="flex items-center gap-3 shrink-0 group"
           >
             <img
-              src="/images/brand/mahindra-oval-emblem.png"
+              src="/images/brand/mahindra-oval-emblem.webp"
               alt="Mahindra Tractors"
               className="h-7 sm:h-8 w-auto object-contain shrink-0"
             />
             <img
-              src="/images/brand/mahindra-wordmark.png"
+              src="/images/brand/mahindra-wordmark.webp"
               alt="Mahindra"
               className="h-[18px] sm:h-[21px] w-auto object-contain shrink-0"
             />
@@ -97,7 +97,7 @@ export function Header({ soundEnabled, onToggleSound }: HeaderProps) {
           </Link>
 
           {/* Center Navigation: Tractors, Innovation, About Us, Support */}
-          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-8 lg:gap-10">
+          <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-8 lg:gap-10">
             {/* Tractors */}
             <div
               className="relative"
@@ -393,7 +393,7 @@ export function Header({ soundEnabled, onToggleSound }: HeaderProps) {
               <div className="flex items-center justify-between pb-5 border-b border-white/10">
                 <div>
                   <img
-                    src="/images/brand/mahindra-wordmark.png"
+                    src="/images/brand/mahindra-wordmark.webp"
                     alt="Mahindra"
                     className="h-5 w-auto object-contain mb-1.5"
                   />

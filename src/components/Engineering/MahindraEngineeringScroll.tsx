@@ -1,15 +1,17 @@
-import { Component, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { Component, lazy, Suspense, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import {
-  Tractor575Canvas,
-  type AssemblyId,
-  type CalloutScreenPoint,
-} from './Tractor5753D';
+import type { AssemblyId, CalloutScreenPoint } from './Tractor5753D';
+
+// Code-split: three.js tractor canvas loads only when Scene 3 is near the viewport.
+const Tractor575Canvas = lazy(() =>
+  import('./Tractor5753D').then((m) => ({ default: m.Tractor575Canvas }))
+);
 import { MECHANICAL_ASSEMBLIES } from './tractor3DConfig';
 
-gsap.registerPlugin(ScrollTrigger);
+// Scene 3 now runs automatically: ~6s disassembly, then holds on the fully revealed parts view
+// (progress 0.52 = peak separation; callouts are fully visible and nothing re-assembles).
+const DISASSEMBLY_DURATION_MS = 6000;
+const REVEAL_HOLD_PROGRESS = 0.52;
 
 function clamp01(v: number): number {
   return v < 0 ? 0 : v > 1 ? 1 : v;
@@ -36,7 +38,7 @@ class TractorCanvasBoundary extends Component<{ children: ReactNode }, CanvasErr
       return (
         <div className="w-full h-full flex items-center justify-center">
           <img
-            src="/images/reconstruction/parts/tractor-complete.png"
+            src="/images/reconstruction/parts/tractor-complete.webp"
             alt="Mahindra 575 DI"
             className="w-[82vw] max-w-[960px] h-auto object-contain drop-shadow-[0_28px_48px_rgba(0,0,0,0.9)]"
           />
@@ -63,7 +65,7 @@ export function MahindraEngineeringScroll() {
   const containerRef = useRef<HTMLDivElement>(null);
   const progressRef = useRef(0);
   const [phaseProgress, setPhaseProgress] = useState(0);
-  const [activeCanvas, setActiveCanvas] = useState(true);
+  const [activeCanvas, setActiveCanvas] = useState(false);
   const [canvasReady, setCanvasReady] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
 
@@ -75,40 +77,87 @@ export function MahindraEngineeringScroll() {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     setReducedMotion(prefersReduced);
     if (prefersReduced) {
-      progressRef.current = 1;
-      setPhaseProgress(1);
+      progressRef.current = REVEAL_HOLD_PROGRESS;
+      setPhaseProgress(REVEAL_HOLD_PROGRESS);
     }
   }, []);
 
+  const [inView, setInView] = useState(false);
+  const startedRef = useRef(false);
+  const rafRef = useRef(0);
+
+  // Detect Scene 3 entering the viewport (once) and pre-warm the 3D canvas slightly earlier.
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
 
-    const trigger = ScrollTrigger.create({
-      trigger: el,
-      start: 'top top',
-      end: 'bottom bottom',
-      scrub: 0.12,
-      onUpdate: (self) => {
-        const p = clamp01(self.progress);
-        progressRef.current = p;
-        setPhaseProgress(p);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setActiveCanvas(true);
+          setInView(true);
+          observer.disconnect();
+        }
       },
-    });
+      { threshold: 0.4 }
+    );
+    observer.observe(el);
 
-    const prewarm = ScrollTrigger.create({
-      trigger: el,
-      start: 'top bottom',
-      end: 'bottom top',
-      onEnter: () => setActiveCanvas(true),
-      onEnterBack: () => setActiveCanvas(true),
-    });
+    const pre = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setActiveCanvas(true);
+          pre.disconnect();
+        }
+      },
+      { rootMargin: '120% 0px' }
+    );
+    pre.observe(el);
 
     return () => {
-      trigger.kill();
-      prewarm.kill();
+      pre.disconnect();
+      observer.disconnect();
     };
   }, []);
+
+  // Automatic (time-driven) disassembly: starts once the section is in view AND the 3D canvas
+  // is ready (4s safety fallback), then holds on the final parts-reveal frame. No scrolling
+  // required, no reassembly.
+  useEffect(() => {
+    if (!inView) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      progressRef.current = REVEAL_HOLD_PROGRESS;
+      setPhaseProgress(REVEAL_HOLD_PROGRESS);
+      return;
+    }
+
+    let fallback = 0;
+
+    const run = () => {
+      if (startedRef.current) return;
+      startedRef.current = true;
+      const startTime = performance.now();
+      const tick = (now: number) => {
+        const t = clamp01((now - startTime) / DISASSEMBLY_DURATION_MS);
+        const eased = t * t * (3 - 2 * t);
+        const p = eased * REVEAL_HOLD_PROGRESS;
+        progressRef.current = p;
+        setPhaseProgress(p);
+        if (t < 1) rafRef.current = requestAnimationFrame(tick);
+      };
+      rafRef.current = requestAnimationFrame(tick);
+    };
+
+    if (startedRef.current) return;
+    if (canvasReady) run();
+    else fallback = window.setTimeout(run, 4000);
+
+    return () => {
+      window.clearTimeout(fallback);
+    };
+  }, [inView, canvasReady]);
+
+  useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
 
   const handleUpdateCallouts = useCallback(
     (points: Record<AssemblyId, CalloutScreenPoint>, explodeAmount: number) => {
@@ -146,7 +195,7 @@ export function MahindraEngineeringScroll() {
     []
   );
 
-  const p = reducedMotion ? 1 : clamp01(phaseProgress);
+  const p = reducedMotion ? REVEAL_HOLD_PROGRESS : clamp01(phaseProgress);
   const spread = smoothStep(0.16, 0.46, p) * (1 - smoothStep(0.56, 0.86, p));
   const titleOpacity = 1 - spread * 0.72;
   const opExplodedMob = smoothStep(0.24, 0.34, p) * (1 - smoothStep(0.68, 0.80, p));
@@ -156,7 +205,7 @@ export function MahindraEngineeringScroll() {
       id="engineering-scroll"
       ref={containerRef}
       aria-label="Mahindra 575 DI Perfection Showcase & 3D Exploded Assembly"
-      className="relative h-[480vh] bg-[#040405] text-white border-t border-white/10"
+      className="relative h-screen min-h-[640px] bg-[#040405] text-white border-t border-white/10"
     >
       <div className="sticky top-0 h-screen w-full overflow-hidden bg-[#040405]">
         {/* ================================================================
@@ -219,7 +268,7 @@ export function MahindraEngineeringScroll() {
           {!canvasReady && (
             <div className="absolute inset-0 flex items-center justify-center">
               <img
-                src="/images/reconstruction/parts/tractor-complete.png"
+                src="/images/reconstruction/parts/tractor-complete.webp"
                 alt="Mahindra 575 DI"
                 className="w-[82vw] max-w-[980px] h-auto object-contain"
               />
@@ -227,11 +276,13 @@ export function MahindraEngineeringScroll() {
           )}
           {activeCanvas ? (
             <TractorCanvasBoundary>
-              <Tractor575Canvas
-                progressRef={progressRef}
-                onUpdateCallouts={handleUpdateCallouts}
-                onReady={() => setCanvasReady(true)}
-              />
+              <Suspense fallback={null}>
+                <Tractor575Canvas
+                  progressRef={progressRef}
+                  onUpdateCallouts={handleUpdateCallouts}
+                  onReady={() => setCanvasReady(true)}
+                />
+              </Suspense>
             </TractorCanvasBoundary>
           ) : null}
         </div>
@@ -307,7 +358,7 @@ export function MahindraEngineeringScroll() {
         {opExplodedMob > 0.05 && (
           <div
             style={{ opacity: opExplodedMob }}
-            className="md:hidden pointer-events-auto absolute top-20 inset-x-3 z-30 flex items-stretch gap-2 overflow-x-auto no-scrollbar pb-1"
+            className="md:hidden pointer-events-auto absolute top-[67%] inset-x-3 z-30 flex items-stretch gap-2 overflow-x-auto no-scrollbar pb-1"
           >
             {MECHANICAL_ASSEMBLIES.map((def) => {
               const vis = smoothStep(def.staggerStart, def.staggerStart + 0.08, p);

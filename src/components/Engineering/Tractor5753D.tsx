@@ -1,4 +1,4 @@
-import { Suspense, type MutableRefObject, useMemo, useRef } from 'react';
+﻿import { Suspense, type MutableRefObject, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
@@ -36,13 +36,13 @@ const PLANE_W = 6.2;
 const PLANE_H = PLANE_W * (756 / 1344); // Exact 1344x756 aspect ratio
 
 const RECON_TEXTURES = [
-  '/images/reconstruction/parts/tractor-complete.png',
-  '/images/reconstruction/parts/part-bonnet.png',
-  '/images/reconstruction/parts/part-operator.png',
-  '/images/reconstruction/parts/part-core-engine.png',
-  '/images/reconstruction/parts/part-wheel-front-l.png',
-  '/images/reconstruction/parts/part-wheel-front-r.png',
-  '/images/reconstruction/parts/part-wheel-rear.png',
+  '/images/reconstruction/parts/tractor-complete.webp',
+  '/images/reconstruction/parts/part-bonnet.webp',
+  '/images/reconstruction/parts/part-operator.webp',
+  '/images/reconstruction/parts/part-core-engine.webp',
+  '/images/reconstruction/parts/part-wheel-front-l.webp',
+  '/images/reconstruction/parts/part-wheel-front-r.webp',
+  '/images/reconstruction/parts/part-wheel-rear.webp',
 ] as const;
 
 useTexture.preload(RECON_TEXTURES as unknown as string[]);
@@ -92,13 +92,13 @@ function PhotoLayered575Scene({ progressRef, onUpdateCallouts, onReady }: SceneP
     texWheelFR,
     texWheelR,
   ] = useTexture([
-    '/images/reconstruction/parts/tractor-complete.png',
-    '/images/reconstruction/parts/part-bonnet.png',
-    '/images/reconstruction/parts/part-operator.png',
-    '/images/reconstruction/parts/part-core-engine.png',
-    '/images/reconstruction/parts/part-wheel-front-l.png',
-    '/images/reconstruction/parts/part-wheel-front-r.png',
-    '/images/reconstruction/parts/part-wheel-rear.png',
+    '/images/reconstruction/parts/tractor-complete.webp',
+    '/images/reconstruction/parts/part-bonnet.webp',
+    '/images/reconstruction/parts/part-operator.webp',
+    '/images/reconstruction/parts/part-core-engine.webp',
+    '/images/reconstruction/parts/part-wheel-front-l.webp',
+    '/images/reconstruction/parts/part-wheel-front-r.webp',
+    '/images/reconstruction/parts/part-wheel-rear.webp',
   ]);
 
   useMemo(() => {
@@ -185,7 +185,7 @@ function PhotoLayered575Scene({ progressRef, onUpdateCallouts, onReady }: SceneP
       camera.fov = fovTarget;
       camera.updateProjectionMatrix();
     }
-    camera.position.set(0, isPortrait ? 0.04 : -0.02, isPortrait ? 12.0 : 5.68);
+    camera.position.set(0, isPortrait ? 0.04 : -0.02, isPortrait ? 13.2 : 5.68);
     camera.lookAt(lookAtVec);
 
     // 4. Project World Anchors for SVG Callouts

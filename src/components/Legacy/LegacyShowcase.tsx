@@ -8,6 +8,18 @@ import { BUSINESS_INFO, OWNERS } from '../../data/business';
 gsap.registerPlugin(ScrollTrigger);
 
 const PORTFOLIO_INTERVAL_MS = 2500;
+const OPENING_DURATION_MS = 9000;
+
+/** Subtle, continuous cinematic background (sits behind all content, low opacity for readability). */
+function LegacyAmbientBackground() {
+  return (
+    <div aria-hidden="true" className="legacy-ambient absolute inset-0 pointer-events-none overflow-hidden z-0">
+      <div className="legacy-ambient-glow legacy-ambient-glow-a" />
+      <div className="legacy-ambient-glow legacy-ambient-glow-b" />
+      <div className="legacy-ambient-sweep" />
+    </div>
+  );
+}
 const SRIHARI_PHOTO_PATH = '/images/legacy-srihari.jpg';
 
 function clamp01(v: number): number {
@@ -52,18 +64,6 @@ export function LegacyShowcase() {
   useEffect(() => {
     const triggers: ScrollTrigger[] = [];
 
-    if (openingRef.current) {
-      triggers.push(
-        ScrollTrigger.create({
-          trigger: openingRef.current,
-          start: 'top top',
-          end: 'bottom bottom',
-          scrub: 0.16,
-          onUpdate: (self) => setPOpening(self.progress),
-        })
-      );
-    }
-
     if (finaleRef.current) {
       triggers.push(
         ScrollTrigger.create({
@@ -78,6 +78,41 @@ export function LegacyShowcase() {
 
     return () => {
       triggers.forEach((t) => t.kill());
+    };
+  }, []);
+
+  // Scene 5A: start the opening sequence automatically (once) when it enters the viewport
+  useEffect(() => {
+    const el = openingRef.current;
+    if (!el) return;
+    let rafId = 0;
+    let started = false;
+
+    const run = () => {
+      const startTime = performance.now();
+      const tick = (now: number) => {
+        const next = clamp01((now - startTime) / OPENING_DURATION_MS);
+        setPOpening(next);
+        if (next < 1) rafId = requestAnimationFrame(tick);
+      };
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry && entry.isIntersecting && !started) {
+          started = true;
+          run();
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.35 }
+    );
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(rafId);
     };
   }, []);
 
@@ -173,7 +208,7 @@ export function LegacyShowcase() {
       {/* ====================================================================
           SUB-CHAPTER 5A: OPENING STATEMENT -> CO-PARTNERS (SINGLE COMBINED PHOTO)
           ==================================================================== */}
-      <div ref={openingRef} className="relative h-[230vh]">
+      <div ref={openingRef} className="relative h-screen min-h-[640px]">
         <div className="sticky top-0 h-screen w-full overflow-hidden bg-[#020203] flex items-center justify-center pt-[72px] px-4 sm:px-10 lg:px-14">
           <div
             aria-hidden="true"
@@ -183,6 +218,7 @@ export function LegacyShowcase() {
                 'radial-gradient(ellipse 72% 58% at 50% 50%, rgba(200, 14, 30, 0.14) 0%, rgba(20, 4, 7, 0.38) 46%, #020203 86%)',
             }}
           />
+        <LegacyAmbientBackground />
           <div
             aria-hidden="true"
             className="absolute top-[74px] inset-x-0 h-px pointer-events-none"
@@ -232,7 +268,7 @@ export function LegacyShowcase() {
               <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 lg:gap-12 items-center">
                 <div className="lg:col-span-5 flex justify-center">
                   <div className="relative w-full max-w-[240px] sm:max-w-[320px] lg:max-w-[400px] aspect-[2/3] max-h-[36vh] sm:max-h-[46vh] lg:max-h-[64vh] rounded-2xl overflow-hidden border border-mahindraRed/45 shadow-[0_28px_80px_rgba(0,0,0,0.92)] bg-[#060608]">
-                    <img
+                    <img loading="lazy" decoding="async"
                       src="/images/legacy-duo.jpg"
                       alt="M. Veera Muneshwar Rao and K. Srihari — Co-Partners of Sri Sankar Motors"
                       style={{
@@ -310,6 +346,7 @@ export function LegacyShowcase() {
               'radial-gradient(ellipse 72% 58% at 50% 50%, rgba(200, 14, 30, 0.14) 0%, rgba(20, 4, 7, 0.38) 46%, #020203 86%)',
           }}
         />
+        <LegacyAmbientBackground />
 
         {/* Single stable-height portfolio stage (zero layout jump or scroll hijack) */}
         <div
@@ -333,7 +370,7 @@ export function LegacyShowcase() {
                   {/* Same left screen position for both portfolios */}
                   <div className="lg:col-span-5 flex justify-center">
                     <div className="relative w-full max-w-[260px] sm:max-w-[340px] lg:max-w-[410px] aspect-[3/4] max-h-[34vh] sm:max-h-[44vh] lg:max-h-[64vh] rounded-2xl overflow-hidden border border-mahindraRed/45 shadow-[0_28px_80px_rgba(227,24,55,0.18)] bg-[#060608]">
-                      <img
+                      <img loading="lazy" decoding="async"
                         src={item.photo}
                         alt={item.photoAlt}
                         className={`w-full h-full object-cover contrast-[1.05] ${
@@ -413,12 +450,13 @@ export function LegacyShowcase() {
               'radial-gradient(ellipse 72% 58% at 50% 50%, rgba(200, 14, 30, 0.14) 0%, rgba(20, 4, 7, 0.38) 46%, #020203 86%)',
           }}
         />
+        <LegacyAmbientBackground />
         <div
           style={{ opacity: finaleOpacity }}
           className="relative z-20 w-full max-w-4xl text-center space-y-5 sm:space-y-6 mx-auto"
         >
-          <img
-            src="/images/brand/mahindra-oval-emblem.png"
+          <img loading="lazy" decoding="async"
+            src="/images/brand/mahindra-oval-emblem.webp"
             alt="Mahindra Tractors Emblem"
             className="h-10 sm:h-12 w-auto mx-auto object-contain"
           />

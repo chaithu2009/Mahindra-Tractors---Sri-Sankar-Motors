@@ -1,14 +1,15 @@
-import { Component, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { Component, lazy, Suspense, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Award, Scale, Tractor, Volume2, VolumeX, X } from 'lucide-react';
 import { TRACTOR_MODELS } from '../../data/tractors';
 import { soundEngine } from '../../utils/soundDesign';
-import {
-  SHOWROOM_TRACTORS,
-  ShowroomWalkthrough3D,
-  type ShowroomAnchorKey,
-  type ShowroomProjectedAnchors,
-} from './ShowroomWalkthrough3D';
+import { SHOWROOM_TRACTORS } from './showroomTractors';
+import type { ShowroomAnchorKey, ShowroomProjectedAnchors } from './ShowroomWalkthrough3D';
+
+// Code-split: the heavy three.js showroom bundle loads only when Scene 2 is near the viewport.
+const ShowroomWalkthrough3D = lazy(() =>
+  import('./ShowroomWalkthrough3D').then((m) => ({ default: m.ShowroomWalkthrough3D }))
+);
 
 const SEQUENCE_DURATION_MS = 9500;
 
@@ -69,6 +70,7 @@ export function MahindraProductShowcase() {
 
   const [animProgress, setAnimProgress] = useState(0);
   const [hasStarted, setHasStarted] = useState(false);
+  const [nearView, setNearView] = useState(false);
   const [isActiveInView, setIsActiveInView] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -98,6 +100,21 @@ export function MahindraProductShowcase() {
   }, []);
 
   // Automatically start Scene 2 sequence once user scrolls into view
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const pre = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setNearView(true);
+          pre.disconnect();
+        }
+      },
+      { rootMargin: '120% 0px' }
+    );
+    pre.observe(el);
+    return () => pre.disconnect();
+  }, []);
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -257,15 +274,19 @@ export function MahindraProductShowcase() {
         }}
       >
         <ShowroomCanvasBoundary>
-          <ShowroomWalkthrough3D
-            scrollProgressRef={walkPRef}
-            hoveredId={hoveredId}
-            selectedId={selectedId}
-            active={isActiveInView && opShowroom > 0.005}
-            onHover={setHoveredId}
-            onSelect={handleSelectTractor}
-            onUpdateAnchors={handleUpdateAnchors}
-          />
+          {nearView ? (
+            <Suspense fallback={null}>
+              <ShowroomWalkthrough3D
+                scrollProgressRef={walkPRef}
+                hoveredId={hoveredId}
+                selectedId={selectedId}
+                active={isActiveInView && opShowroom > 0.005}
+                onHover={setHoveredId}
+                onSelect={handleSelectTractor}
+                onUpdateAnchors={handleUpdateAnchors}
+              />
+            </Suspense>
+          ) : null}
         </ShowroomCanvasBoundary>
 
         <div
@@ -392,7 +413,7 @@ export function MahindraProductShowcase() {
               style={{ clipPath: `inset(0 ${(1 - logoLaserSweep) * 100}% 0 0)` }}
             >
               <img
-                src="/images/showroom/mahindra-twin-peaks-platinum.png"
+                src="/images/showroom/mahindra-twin-peaks-platinum.webp"
                 alt="Official Mahindra Twin Peaks Silver-Plated Metallic Emblem"
                 className="w-full h-auto block drop-shadow-[0_14px_40px_rgba(255,255,255,0.2)]"
               />
@@ -415,8 +436,8 @@ export function MahindraProductShowcase() {
               aria-hidden="true"
               className="absolute inset-0 pointer-events-none overflow-hidden"
               style={{
-                WebkitMaskImage: 'url(/images/showroom/mahindra-twin-peaks-platinum.png)',
-                maskImage: 'url(/images/showroom/mahindra-twin-peaks-platinum.png)',
+                WebkitMaskImage: 'url(/images/showroom/mahindra-twin-peaks-platinum.webp)',
+                maskImage: 'url(/images/showroom/mahindra-twin-peaks-platinum.webp)',
                 WebkitMaskSize: '100% 100%',
                 maskSize: '100% 100%',
                 WebkitMaskRepeat: 'no-repeat',
@@ -599,7 +620,7 @@ export function MahindraProductShowcase() {
           </div>
 
           {/* Compact Mobile Flow Panel */}
-          <div className="md:hidden absolute bottom-16 inset-x-4 z-30 rounded-2xl bg-[#f7f9fc]/95 border-t-4 border-mahindraRed p-4 shadow-2xl text-[#111318]">
+          <div className="md:hidden absolute bottom-[5.25rem] inset-x-4 z-30 rounded-2xl bg-[#f7f9fc]/95 border-t-4 border-mahindraRed p-4 shadow-2xl text-[#111318]">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="text-sm font-display font-black uppercase">
@@ -678,7 +699,7 @@ export function MahindraProductShowcase() {
           {opExteriorBottom > 0.01 && (
             <div
               style={{ opacity: opExteriorBottom }}
-              className="pointer-events-none absolute bottom-16 sm:bottom-20 left-5 sm:left-10 lg:left-14 z-20 max-w-md"
+              className="pointer-events-none absolute bottom-[5.25rem] sm:bottom-20 left-5 sm:left-10 lg:left-14 z-20 max-w-md"
             >
               <h3 className="font-display font-black uppercase tracking-[-0.02em] text-2xl sm:text-4xl text-white drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)]">
                 Engineered for Power
@@ -693,7 +714,7 @@ export function MahindraProductShowcase() {
           {opInteriorBottom > 0.01 && (
             <div
               style={{ opacity: opInteriorBottom }}
-              className="absolute bottom-14 sm:bottom-16 left-5 sm:left-10 lg:left-14 z-20 max-w-md rounded-2xl bg-black/55 backdrop-blur-md border border-white/10 p-4 sm:p-5 shadow-2xl"
+              className="absolute bottom-[5.25rem] sm:bottom-16 left-5 sm:left-10 lg:left-14 z-20 max-w-md rounded-2xl bg-black/55 backdrop-blur-md border border-white/10 p-4 sm:p-5 shadow-2xl"
             >
               <div className="text-[10px] font-mono uppercase tracking-[0.26em] text-mahindraRed mb-1">
                 Sri Sankar Motors · Dunguripali Showroom
@@ -726,7 +747,7 @@ export function MahindraProductShowcase() {
           )}
 
           {hoveredTractor && (
-            <div className="pointer-events-none absolute bottom-16 sm:bottom-20 left-1/2 -translate-x-1/2 z-30">
+            <div className="pointer-events-none absolute bottom-[5.25rem] sm:bottom-20 left-1/2 -translate-x-1/2 z-30">
               <div className="inline-flex items-center gap-3 px-5 py-2.5 rounded-full bg-black/80 border border-mahindraRed/75 backdrop-blur-xl shadow-2xl">
                 <span className="w-2 h-2 rounded-full bg-mahindraRed" />
                 <span className="text-xs sm:text-sm font-display font-bold text-white uppercase">
@@ -741,7 +762,7 @@ export function MahindraProductShowcase() {
 
           <div
             style={{ opacity: opShowroom * (selectedId ? 0 : 1) }}
-            className="hidden sm:flex items-center gap-3 absolute bottom-16 sm:bottom-20 right-5 sm:right-10 lg:right-14 z-20 pointer-events-none transition-opacity duration-300"
+            className="hidden sm:flex items-center gap-3 absolute bottom-[5.25rem] sm:bottom-20 right-5 sm:right-10 lg:right-14 z-20 pointer-events-none transition-opacity duration-300"
           >
             <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-black/55 border border-white/15 backdrop-blur-md">
               <Award className="w-4 h-4 text-mahindraRed shrink-0" />
@@ -769,7 +790,7 @@ export function MahindraProductShowcase() {
             style={{ opacity: opShowroom }}
             className="pointer-events-none absolute bottom-0 inset-x-0 z-20 bg-black/75 border-t border-white/10 backdrop-blur-md px-5 sm:px-10 py-2.5"
           >
-            <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-center sm:justify-between gap-x-6 gap-y-1 text-[10px] font-mono uppercase tracking-[0.22em] text-white/75">
+            <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-center sm:justify-between gap-x-6 gap-y-1 text-[9px] sm:text-[10px] font-mono uppercase tracking-[0.1em] sm:tracking-[0.22em] text-white/75">
               <span>Mahindra OJA 3140 · JIVO 365 DI · 475 DI SP Plus</span>
               <span className="hidden md:inline text-mahindraRed">
                 ◆ SRI SANKAR MOTORS · DUNGURIPALI ◆

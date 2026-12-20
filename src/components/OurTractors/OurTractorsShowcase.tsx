@@ -24,14 +24,14 @@ import { soundEngine } from '../../utils/soundDesign';
 const AUTO_ADVANCE_MS = 2500;
 
 const FAMILY_CUTOUT_MAP: Record<TractorFamily, string> = {
-  OJA: '/images/showroom-tractors/showroom-oja-3140-left.png',
-  YUVRAJ: '/images/showroom-tractors/showroom-jivo-365-right.png',
-  JIVO: '/images/showroom-tractors/showroom-jivo-365-right.png',
-  'XP PLUS': '/images/showroom-tractors/showroom-xp575-right.png',
-  'SP PLUS': '/images/showroom-tractors/showroom-sp475-right.png',
-  'YUVO TECH+': '/images/showroom-tractors/showroom-yuvo-575-left.png',
-  ARJUN: '/images/showroom-tractors/showroom-arjun-605-left.png',
-  NOVO: '/images/showroom-tractors/showroom-arjun-605-left.png',
+  OJA: '/images/showroom-tractors/showroom-oja-3140-left.webp',
+  YUVRAJ: '/images/showroom-tractors/showroom-jivo-365-right.webp',
+  JIVO: '/images/showroom-tractors/showroom-jivo-365-right.webp',
+  'XP PLUS': '/images/showroom-tractors/showroom-xp575-right.webp',
+  'SP PLUS': '/images/showroom-tractors/showroom-sp475-right.webp',
+  'YUVO TECH+': '/images/showroom-tractors/showroom-yuvo-575-left.webp',
+  ARJUN: '/images/showroom-tractors/showroom-arjun-605-left.webp',
+  NOVO: '/images/showroom-tractors/showroom-arjun-605-left.webp',
 };
 
 const FAMILY_HEADLINE_MAP: Record<
@@ -49,7 +49,7 @@ const FAMILY_HEADLINE_MAP: Record<
 };
 
 function getModelCutout(model: TractorModel): string {
-  return FAMILY_CUTOUT_MAP[model.family] ?? '/images/showroom-tractors/showroom-yuvo-575-left.png';
+  return FAMILY_CUTOUT_MAP[model.family] ?? '/images/showroom-tractors/showroom-yuvo-575-left.webp';
 }
 
 function getConveyorTransform(rel: number) {

@@ -22,8 +22,8 @@ export function Footer() {
           <div className="max-w-2xl">
             <div className="flex items-center gap-4 mb-4">
               {/* Official Selected Red Oval Mahindra Emblem */}
-              <img
-                src="/images/brand/mahindra-oval-emblem.png"
+              <img loading="lazy" decoding="async"
+                src="/images/brand/mahindra-oval-emblem.webp"
                 alt="Mahindra Tractors"
                 className="h-8 sm:h-10 w-auto object-contain shrink-0"
               />
